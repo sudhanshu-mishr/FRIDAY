@@ -10,6 +10,11 @@ const engine='.local/v8-engine/'
 const types={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',wasm:'application/wasm',json:'application/json',wav:'audio/wav'}
 function resolveRoute(p){
  if(!/^\/[a-zA-Z0-9_./-]*$/.test(p)||p.includes('..'))return
+ if(['/lab.js','/assistant.js','/commands.js'].includes(p))return p.slice(1)
+ if(p==='/lab')return 'lab.html'
+ if(p==='/sara/roman.js')return '.local/roman.js'
+ if(p.startsWith('/sara/models/romanizer/'))return '.local/sara/web/public/'+p.slice(6)
+ if(p.startsWith('/sara/onnx/ort-wasm-'))return 'node_modules/onnxruntime-web/dist/'+p.slice(11)
  if(p==='/')return 'index.html'
  if(['/voice.js','/app.js','/bridge.js','/style.css'].includes(p))return p.slice(1)
  if(p==='/diagrams')return lite+'public/index.html'
@@ -25,15 +30,33 @@ function resolveRoute(p){
 async function generate(prompt,isDiagram){
  const model=process.env.HALO_MODEL||'gemma3:4b'
  const system=isDiagram?'Return JSON {"title":"topic","steps":["step one","step two"]}. Give 4 to 7 ordered stages explaining the requested focus within its parent topic. Each stage must be a distinct short label of 1 to 3 words.':'Reply with JSON {"answer":"clear direct answer up to 100 words","steps":["short label","short label"]}. Include 3 to 5 ordered steps for a useful visual explanation.'
+ if(/cloud/i.test(model))throw Error('Local models only')
  const r=await fetch(api+'generate',{method:'POST',signal:AbortSignal.timeout(180000),headers:{'Content-Type':'application/json'},body:JSON.stringify({model,prompt,stream:false,format:'json',system})})
  if(!r.ok)throw Error()
  return {...JSON.parse((await r.json()).response),model}
 }
+let speaking=false
 http.createServer(async(req,res)=>{
  const send=(code,data,type='text/plain')=>res.writeHead(code,{'Content-Type':type,'X-Frame-Options':'DENY','Cache-Control':'no-cache'}).end(data)
  const json=(code,data)=>send(code,JSON.stringify(data),'application/json')
  if(req.headers.host!==host)return send(403,'Bad host')
  const p=req.url.split('?')[0], isDiagram=p==='/api/diagram'
+ if(p==='/speak'&&req.method==='POST'){
+ if(req.headers.origin!==url)return send(403,'Bad origin')
+ let msg=''
+ req.setEncoding('utf8')
+ for await(const s of req){msg+=s;if(msg.length>900)return send(413,'Too long')}
+ if(speaking)return send(429,'Busy')
+ speaking=true
+ const proc=execFile('.local/piper/bin/python',['talk.py'],{timeout:60000,maxBuffer:10000000,encoding:'buffer'},(err,audio)=>{
+ speaking=false
+ if(err)return send(503,'Run bash install.sh for Piper')
+ send(200,audio,'audio/wav')
+ })
+ proc.stdin.on('error',()=>{})
+ proc.stdin.end(msg)
+ return
+ }
  if(p==='/api/voice'&&req.method==='POST'){
  if(req.headers.origin!==url)return send(403,'Bad origin')
  try{return await transcribe(req,json)}catch{return json(400,{error:'Recording interrupted'})}

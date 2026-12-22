@@ -4,12 +4,13 @@ import {dirname,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 const root=fileURLToPath(new URL('./.local/models/',import.meta.url))
 const id='Xenova/whisper-tiny.en'
-let model,busy=false
-async function load(){
+const models={}
+let busy=false
+async function load(name=id){
  const {env,pipeline}=await import('@huggingface/transformers')
  env.localModelPath=root
  env.allowRemoteModels=false
- return pipeline('automatic-speech-recognition',id,{dtype:'q8',device:'cpu',session_options:{intraOpNumThreads:3,interOpNumThreads:1}})
+ return pipeline('automatic-speech-recognition',name,{dtype:'q8',device:'cpu',session_options:{intraOpNumThreads:3,interOpNumThreads:1}})
 }
 export async function install(){
  const files=await readFile(new URL('./voice.sha256',import.meta.url),'utf8')
@@ -47,13 +48,15 @@ export async function transcribe(req,json){
  if(busy)return json(429,{error:'Already transcribing.'})
  busy=true
  try{
- model??=await load()
- const {text}=await model(audio,{max_new_tokens:110})
+ const hi=req.headers?.['x-language']==='hi'
+ const name=hi?'onnx-community/whisper-base':id
+ const model=models[name]??=await load(name)
+ const {text}=await model(audio,{max_new_tokens:110,...(hi?{language:"hindi",task:"transcribe"}:{})})
  const transcript=text.trim()
  if(!transcript||/^\[.*\]$/.test(transcript))return json(422,{error:'No speech detected. Try again.'})
  return json(200,{text:transcript})
  }catch(err){
  console.error(err.message)
- return json(503,{error:'Voice model unavailable. Run npm run voice:setup and restart FRIDAY.'})
+ return json(503,{error:'Voice model unavailable. Run bash install.sh and restart FRIDAY.'})
  }finally{busy=false}
 }

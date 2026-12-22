@@ -22,3 +22,11 @@ header a{color:#92fbe2;font-size:14px;text-decoration:none;padding:7px}
 header a:hover{text-decoration:underline}
 @media(max-width:920px){header{flex-wrap:wrap}header small{display:none}}
 #mic[aria-pressed=true]{background:#ff998a;color:#121d28}#notice{font-variant-numeric:tabular-nums;max-width:90vw;text-align:center}
+#controls{pointer-events:auto;display:flex;gap:8px}
+header{flex-wrap:wrap}
+header strong{letter-spacing:4px;color:#acffef}
+header a,button{transition:background .2s,color .2s,transform .2s}
+button:hover{transform:translateY(-2px)}
+article{animation:arrive .38s ease-out both;max-height:calc(100vh - 260px)}
+@keyframes arrive{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){article{animation:none}button{transition:none}}

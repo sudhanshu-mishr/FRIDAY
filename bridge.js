@@ -18,3 +18,21 @@ if(diagram){
  await requestRoot(topic)
  }
 }
+if(!diagram){
+ const {assistant}=await import('/assistant.js')
+ const tip=document.createElement('div')
+ bar.append(tip)
+ const status=t=>tip.textContent=t
+ assistant(bar,status,null,true)
+ const action=sessionStorage.v8action
+ delete sessionStorage.v8action
+ if(action){
+ const {engineAction}=await import('/commands.js')
+ const check=setInterval(async()=>{
+ if(!window.engine)return
+ clearInterval(check)
+ status(await engineAction(action))
+ },350)
+ setTimeout(()=>clearInterval(check),120000)
+ }
+}

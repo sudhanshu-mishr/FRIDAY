@@ -24,3 +24,25 @@ test('silent or malformed recordings never trigger transcription',async()=>{
  assert.equal(result,expected)
  }
 })
+import {parse,engineAction} from './commands.js'
+test('wake word, command routing and ordinary questions',()=>{
+ assert.deepEqual(parse('Hey Friday, show the V8 engine!'),{wake:true,action:'show',body:'show the v8 engine'})
+ assert.equal(parse('How do I start an engine?').action,undefined)
+ assert.equal(parse('engine chalu karo').action,'start')
+ assert.equal(parse('Open AI accelerator').action,'npu')
+ assert.equal(parse('Goodbye').action,'sleep')
+ assert.equal(parse('Hey, Freida!').wake,true)
+})
+test('voice commands do not toggle an already running or stopped engine',async()=>{
+ let n=0
+ const e={getState:()=>({on:true,formed:true}),handSnap:()=>n++,startStop:()=>n++}
+ await engineAction('start',e)
+ assert.equal(n,0)
+ await engineAction('stop',e)
+ assert.equal(n,1)
+ e.getState=()=>({on:false,formed:true})
+ await engineAction('stop',e)
+ assert.equal(n,1)
+ await engineAction('start',e)
+ assert.equal(n,2)
+})

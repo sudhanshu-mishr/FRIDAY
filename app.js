@@ -1,4 +1,4 @@
-import {microphone} from './voice.js'
+import {assistant,speak} from './assistant.js'
 const $=s=>document.querySelector(s), main=$('main'), input=$('input'), cam=$('#cam')
 const say=s=>$('#notice').textContent=s, clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const sky=$('#sky').getContext('2d'), ctx=$('#hands').getContext('2d')
@@ -54,26 +54,31 @@ if(W>850){
  const s=panel('02   /   SOUND','Play the air','Draw across the strings with your fingertips or mouse. Clap once in camera mode to switch back.',W*.94-330,H*.39)
  s.action('♫   Enter strings',()=>toggle())
 }
+const history=[]
 $('form').onsubmit=async e=>{
  e.preventDefault()
  const q=input.value.trim();if(!q)return
  input.value=''
+ await ask(q)
+}
+async function ask(q){
+ let answer
  const s=panel('LOCAL   /   AI',q,'Thinking…')
  try{
- const r=await fetch('/ask',{method:'POST',body:q})
+ const r=await fetch('/ask',{method:'POST',body:[...history,'User: '+q].join('\n')})
  if(!r.ok)throw Error(await r.text())
  const d=await r.json()
+ answer=d.answer
+ history.push('User: '+q.slice(0,450),'Friday: '+answer.slice(0,550));if(history.length>8)history.splice(0,2)
  s.lastChild.textContent=d.answer+'\n\n'+d.model
  if(Array.isArray(d.steps)&&d.steps.length)s.action('Quick flow ↗',()=>diagram(q,d.steps))
  s.action('Explore interactive diagram ↗',()=>{sessionStorage.setItem('topic',q.slice(0,300));location.href='/diagrams'})
- s.action('Read aloud',()=>{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(d.answer))})
+ s.action('Read aloud',()=>speak(d.answer).catch(e=>say(e.message)))
  }catch(err){s.lastChild.textContent=err.message;s.action('Restore question',()=>input.value=q)}
  move(s.parentNode,s.parentNode.offsetLeft,s.parentNode.offsetTop)
+ return answer
 }
-microphone(say,text=>{
- input.value=text
- $('form').requestSubmit()
-},$('#mic'))
+assistant($('#controls'),say,ask)
 $('#share').onclick=async()=>{
  try{
  const stream=await navigator.mediaDevices.getDisplayMedia({video:true})

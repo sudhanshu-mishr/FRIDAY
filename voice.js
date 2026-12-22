@@ -1,4 +1,4 @@
-export function microphone(status,submit,button){
+export function microphone(status,submit,button,options={}){
  let state='idle',session
  function set(next,msg){
  state=next
@@ -28,7 +28,7 @@ export function microphone(status,submit,button){
  s.stream?.getTracks().forEach(t=>t.stop())
  s.ctx?.close().catch(()=>{})
  }
- function finish(msg){session=null;set('idle',msg)}
+ function finish(msg){session=null;set('idle',msg);options.idle?.(msg)}
  try{
  window.speechSynthesis?.cancel()
  s.ctx=new AudioContext()
@@ -49,9 +49,14 @@ export function microphone(status,submit,button){
  const decoder=new OfflineAudioContext(1,1,16000)
  const decoded=await decoder.decodeAudioData(raw)
  const audio=decoded.getChannelData(0)
- const response=await fetch('/api/voice',{method:'POST',body:audio,signal:AbortSignal.timeout(90000)})
+ const response=await fetch('/api/voice',{method:'POST',headers:{'X-Language':localStorage.fridayLanguage||'en'},body:audio,signal:AbortSignal.timeout(90000)})
  const data=await response.json()
  if(!response.ok)throw Error(data.error)
+ if(s.cancelled)return finish('Voice cancelled')
+ if(/[\u0900-\u097f]/.test(data.text)){
+ const sara=await import('/sara/roman.js')
+ data.text=(await sara.runRomanize(data.text)).text
+ }
  if(s.cancelled)return finish('Voice cancelled')
  finish('Heard “'+data.text+'”')
  submit(data.text)
@@ -66,6 +71,11 @@ export function microphone(status,submit,button){
  if(t-last>120){
  meter.getFloatTimeDomainData(samples)
  const level=Math.min(10,Math.round(Math.sqrt(samples.reduce((a,x)=>a+x*x,0)/samples.length)*105))
+ if(options.auto?.()){
+ if(level>=2){s.last=t;s.hits=(s.hits||0)+1}
+ if(s.hits>=2&&t-s.last>1000)return stop()
+ if(!s.last&&t-since>7000)return stop(true)
+ }
  status('Listening '+Math.floor((t-since)/1000)+'s · '+'▰'.repeat(level)+'▱'.repeat(10-level)+(button?' · Send to finish':' · Release Space'))
  last=t
  }
@@ -82,5 +92,5 @@ export function microphone(status,submit,button){
  addEventListener('keydown',e=>{if(e.key==='Escape')stop(true)})
  addEventListener('pagehide',()=>stop(true))
  addEventListener('blur',()=>{if(!button)stop(true)})
- return {start,stop:()=>stop(),holding:()=>state==='opening'||state==='recording'}
+ return {start,cancel:()=>stop(true),stop:()=>stop(),holding:()=>state==='opening'||state==='recording'}
 }

@@ -2,16 +2,15 @@
 
 A standalone local workspace for webcam gestures, movable panels, screen sharing, musical strings and local model answers. The Diagrams and V8 modes integrate two optional personal-use downloads by Volvex AI. No BRAD or Claude installation is required.
 
-## Install on Linux with Node 22 and Chrome
+## Install on Linux with Node 22, Git, curl, Python 3.10–3.12 with venv and Chrome
 
 Save the original unmodified ai-interactive-interface-lite-v2.zip and v8-engine-v4.zip in ~/Downloads. The archive names and exact versions matter. Stop the previous Halo server with Ctrl+C because both use port 4818.
 
 ```sh
 git clone https://github.com/sudhanshu-mishr/FRIDAY.git
 cd FRIDAY
-ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci
+bash install.sh
 npm run setup
-npm run voice:setup
 npm start
 ```
 
@@ -35,3 +34,16 @@ Run `npm test` for the diagram tests and, after local installation, the engine g
 Run `npm run voice:setup` once with internet access to download and verify the quantized Xenova/whisper-tiny.en files from Hugging Face (~41 MB). CPU inference uses Transformers.js and ONNX Runtime. Voice does not require the two personal-use modules for home mode. Ollama handles the resulting question separately.
 
 Click Voice, speak, then click Send. Escape cancels. In Diagrams hold Space until done. Allow microphone permission in Chrome. Recording stops automatically after 24 seconds and submits the transcript. The first transcription loads the model into memory. Audio goes to the loopback server only and is not written to disk. Check Linux Settings → Sound → Input if the level meter stays flat. Reload any open FRIDAY tabs after restarting.
+
+
+## Hands-free and Hinglish modes
+
+Run `bash install.sh` once while online. It installs npm dependencies, English Whisper, multilingual Whisper Base, Piper and the Amy medium English voice, plus the SARA Romanizer from your pinned sara.ai repository. It requires no account token or API key. Downloaded models are retained in .local and checked against their manifests. Review the [Piper voice card](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/amy/medium) and SARA licenses before redistributing any weights.
+
+For normal use run `npm start`. Keep Ollama running with a downloaded local gemma3:4b model. Use `OLLAMA_NO_CLOUD=1` in the Ollama service environment to disable its cloud features. All FRIDAY inference uses loopback or browser CPU. No cloud transcription fallback.
+
+- Click **Hey Friday**, then say the phrase by itself and wait for the reply. This uses local transcription and phrase matching in the active tab. Speech before activation is processed locally. No recording files are saved.
+- **Talk** skips wake detection. Pause about one second to send. Wait for each spoken reply before asking the next question. FRIDAY retains four recent exchanges in page memory. Escape, Stop listening or hiding the tab ends hands-free mode. **Voice** remains available for one question at a time.
+- Choose **SARA · Hinglish** for Hindi-heavy speech. SARA romanizes Hindi script after multilingual recognition. Select English for English commands. The English Piper voice may mispronounce Hindi. Diagrams supports the same language preference with hold-Space input.
+- Say “show engine” or “start engine” at home. Navigation stops the microphone. On the V8 page click **Voice loop** or **Voice**, then say “start”, “rev”, “stop”, “disassemble”, “assemble”, “change look” or “go home”. Allow time to load WebGL and assemble before ignition.
+- Click **3D lab** or say “open CPU”, “open NPU” or “open electronics”. Drag, zoom, inspect individual parts and explode the layers. These are conceptual illustrations, not physical chip layouts.
