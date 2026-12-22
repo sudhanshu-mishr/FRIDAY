@@ -1,0 +1,23 @@
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at center,#10313e,#050e19 65%,#040910);color:#ebfcff;font:15px/1.55 system-ui;overflow:hidden}
+canvas,#cam,main{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#cam{transform:scaleX(-1);object-fit:cover;opacity:.68}
+header,footer,form,nav{display:flex;align-items:center;gap:10px}
+header,footer{position:fixed;z-index:5;left:0;width:100%;padding:18px 3%;background:linear-gradient(#04101a,transparent)}
+header div{flex:1}strong{font-size:21px}small,nav span{font:11px monospace;letter-spacing:2px;color:#82f1dc}
+button,input{font:inherit;color:inherit;background:none;border:none;outline-offset:3px}
+button{border:1px solid #b2eeff40;background:#102532cf;padding:9px 15px;border-radius:30px;cursor:pointer;font-size:13px}
+button:hover,.primary{background:#92fbe2;color:#07202b}
+footer{bottom:0;flex-direction:column;background:linear-gradient(transparent,#030b15);pointer-events:none}
+form{width:min(630px,96vw);background:#091c29ed;border:1px solid #89e8f566;padding:8px;border-radius:38px;pointer-events:auto}
+input{min-width:0;flex:1}p{margin:0;color:#c1e1ec;font-size:13px;text-shadow:0 1px 4px black}
+article{position:absolute;pointer-events:auto;width:min(330px,92vw);max-height:calc(100vh - 210px);overflow:auto;border:1px solid #a1edff50;border-radius:20px;background:linear-gradient(135deg,#214656ac,#081827c9);backdrop-filter:blur(19px);box-shadow:0 18px 60px #0004;scrollbar-width:thin}
+nav{position:sticky;top:0;padding:10px 17px;background:#112937ee;cursor:grab;touch-action:none;user-select:none}
+nav span{flex:1}nav button{padding:3px 9px}
+section{padding:18px 22px;white-space:pre-wrap;overflow-wrap:anywhere;color:#c1dae3}
+h2{color:white;font-size:22px;line-height:1.25;margin:0 0 14px;letter-spacing:-.6px}
+section button,section video{margin-top:14px;width:100%}
+b{display:block;border:1px solid #8cf5de55;padding:10px;text-align:center;border-radius:10px;color:#acf6ee}i{display:block;text-align:center}
+@media(max-width:740px){small{display:none}header{gap:4px}button{font-size:11px;padding:8px}strong{font-size:13px}}
+header a{color:#92fbe2;font-size:14px;text-decoration:none;padding:7px}
+header a:hover{text-decoration:underline}
+@media(max-width:920px){header{flex-wrap:wrap}header small{display:none}}

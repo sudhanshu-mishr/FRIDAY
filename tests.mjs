@@ -1,0 +1,18 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {buildDiagram} from './diagram.mjs'
+import {existsSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+test('turn a four-stroke cycle into connected panes',()=>{
+ const graph=buildDiagram('V8',['Intake','Compression','Power','Exhaust'])
+ assert.equal(graph.boxes.length,4)
+ assert.deepEqual(graph.links.map(e=>[e.from,e.to]),[['b1','b2'],['b2','b3'],['b3','b4']])
+})
+test('ignore malformed steps and constrain labels',()=>{
+ assert.throws(()=>buildDiagram('test',[false,'']))
+ assert.equal(buildDiagram('test',['one two three four',null,'end']).boxes[0].label,'one two three')
+})
+for(const name of ['core','snap-audio']){
+ const path='.local/v8-engine/hands/test/'+name+'.test.mjs'
+ test('V8 '+name,{skip:!existsSync(path)},()=>execFileSync(process.execPath,[path]))
+}

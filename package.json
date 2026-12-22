@@ -1,0 +1,27 @@
+{
+  "name": "friday",
+  "version": "1.0.0",
+  "description": "Local spatial workspace with Ollama, diagram and engine modes",
+  "scripts": {
+    "setup": "node setup.mjs",
+    "start": "node start.mjs",
+    "test": "node --test tests.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sudhanshu-mishr/FRIDAY.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/sudhanshu-mishr/FRIDAY/issues"
+  },
+  "homepage": "https://github.com/sudhanshu-mishr/FRIDAY#readme",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.22-rc.20250304",
+    "fflate": "0.8.2",
+    "three": "0.170.0"
+  },
+  "private": true
+}
