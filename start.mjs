@@ -1,3 +1,4 @@
+import {transcribe} from './speech.mjs'
 import http from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {execFile} from 'node:child_process'
@@ -10,7 +11,7 @@ const types={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'te
 function resolveRoute(p){
  if(!/^\/[a-zA-Z0-9_./-]*$/.test(p)||p.includes('..'))return
  if(p==='/')return 'index.html'
- if(['/app.js','/bridge.js','/style.css'].includes(p))return p.slice(1)
+ if(['/voice.js','/app.js','/bridge.js','/style.css'].includes(p))return p.slice(1)
  if(p==='/diagrams')return lite+'public/index.html'
  if(/^\/(public|vendor)\//.test(p))return lite+p.slice(1)
  if(p==='/v8/')return engine+'index.html'
@@ -33,6 +34,10 @@ http.createServer(async(req,res)=>{
  const json=(code,data)=>send(code,JSON.stringify(data),'application/json')
  if(req.headers.host!==host)return send(403,'Bad host')
  const p=req.url.split('?')[0], isDiagram=p==='/api/diagram'
+ if(p==='/api/voice'&&req.method==='POST'){
+ if(req.headers.origin!==url)return send(403,'Bad origin')
+ try{return await transcribe(req,json)}catch{return json(400,{error:'Recording interrupted'})}
+ }
  if((p==='/ask'||isDiagram)&&req.method==='POST'){
  if(req.headers.origin!==url)return send(403,'Bad origin')
  try{
@@ -59,6 +64,11 @@ http.createServer(async(req,res)=>{
  try{
  let data=await readFile(new URL(file,import.meta.url))
  if(p==='/diagrams'||p==='/v8/')data=data.toString().replace('</body>','<script type="module" src="/bridge.js"></script></body>')
+ if(p==='/public/voice.js')data=data.toString().split('const SR =')[0]+`
+ import {microphone} from '/voice.js'
+ const mic=microphone(msg=>showCaption(msg,true,5000),submitTopic)
+ export const isHolding=mic.holding,startListening=mic.start,stopListening=mic.stop
+ `
  if(p==='/public/levels.js')data=data.toString().replace(/\bprefetchChildren\(level\);/g,'')
  if(p.startsWith('/public/')&&file.endsWith('.js'))data=data.toString().replaceAll('Claude Code','Ollama')
  send(200,data,types[file.split('.').pop()]||'application/octet-stream')

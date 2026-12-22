@@ -21,3 +21,4 @@ b{display:block;border:1px solid #8cf5de55;padding:10px;text-align:center;border
 header a{color:#92fbe2;font-size:14px;text-decoration:none;padding:7px}
 header a:hover{text-decoration:underline}
 @media(max-width:920px){header{flex-wrap:wrap}header small{display:none}}
+#mic[aria-pressed=true]{background:#ff998a;color:#121d28}#notice{font-variant-numeric:tabular-nums;max-width:90vw;text-align:center}

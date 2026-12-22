@@ -1,3 +1,4 @@
+import {microphone} from './voice.js'
 const $=s=>document.querySelector(s), main=$('main'), input=$('input'), cam=$('#cam')
 const say=s=>$('#notice').textContent=s, clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const sky=$('#sky').getContext('2d'), ctx=$('#hands').getContext('2d')
@@ -69,15 +70,10 @@ $('form').onsubmit=async e=>{
  }catch(err){s.lastChild.textContent=err.message;s.action('Restore question',()=>input.value=q)}
  move(s.parentNode,s.parentNode.offsetLeft,s.parentNode.offsetTop)
 }
-$('#mic').onclick=()=>{
- const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
- if(!Speech)return say('Voice unavailable here. Type a question instead.')
- if(!confirm('Browser speech recognition may send audio online. Continue?'))return
- const rec=new Speech()
- rec.lang='en-IN';rec.onresult=e=>{input.value=e.results[0][0].transcript;$('form').requestSubmit()}
- rec.onerror=e=>say('Voice input: '+e.error)
- rec.onstart=()=>say('Listening…');rec.onspeechend=()=>say('Voice captured');rec.start()
-}
+microphone(say,text=>{
+ input.value=text
+ $('form').requestSubmit()
+},$('#mic'))
 $('#share').onclick=async()=>{
  try{
  const stream=await navigator.mediaDevices.getDisplayMedia({video:true})

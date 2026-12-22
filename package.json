@@ -5,7 +5,8 @@
   "scripts": {
     "setup": "node setup.mjs",
     "start": "node start.mjs",
-    "test": "node --test tests.mjs"
+    "test": "node --test tests.mjs",
+    "voice:setup": "node setup-voice.mjs"
   },
   "repository": {
     "type": "git",
@@ -19,6 +20,7 @@
   },
   "homepage": "https://github.com/sudhanshu-mishr/FRIDAY#readme",
   "dependencies": {
+    "@huggingface/transformers": "3.8.1",
     "@mediapipe/tasks-vision": "0.10.22-rc.20250304",
     "fflate": "0.8.2",
     "three": "0.170.0"

@@ -9,14 +9,15 @@ Save the original unmodified ai-interactive-interface-lite-v2.zip and v8-engine-
 ```sh
 git clone https://github.com/sudhanshu-mishr/FRIDAY.git
 cd FRIDAY
-npm ci
+ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci
 npm run setup
+npm run voice:setup
 npm start
 ```
 
 For another download directory use `npm run setup -- /path/to/folder`. The installer checks SHA-256 fingerprints before extracting locally. It does not execute either archive's launcher. Both archives are needed for full setup. Without them the home page still has pointer controls and text answers.
 
-Open http://127.0.0.1:4818 in desktop Chrome. For AI, start Ollama locally with gemma3:4b installed or select another local text model with HALO_MODEL. Browser speech recognition may send audio online. Use typing for offline queries. Allow camera and microphone only for modes you want. Navigation replaces the current workspace and clears panels. Close screen shares before changing mode.
+Open http://127.0.0.1:4818 in desktop Chrome. For AI, start Ollama locally with gemma3:4b installed or select another local text model with HALO_MODEL. Voice runs locally after setup. The microphone is released after recording. Allow camera and microphone only for modes you want. Navigation replaces the current workspace and clears panels. Close screen shares before changing mode.
 
 ## Controls
 
@@ -28,3 +29,9 @@ Open http://127.0.0.1:4818 in desktop Chrome. For AI, start Ollama locally with 
 ## Maintenance
 
 Run `npm test` for the diagram tests and, after local installation, the engine gesture and audio suites. After upstream changes run `git pull --ff-only && npm ci && npm test`. Re-run setup if archive versions change. Keep .local and both ZIPs out of Git. The original modules retain their own licenses and attribution. This repository contains the integration, not the personal-use downloads.
+
+## Local English voice
+
+Run `npm run voice:setup` once with internet access to download and verify the quantized Xenova/whisper-tiny.en files from Hugging Face (~41 MB). CPU inference uses Transformers.js and ONNX Runtime. Voice does not require the two personal-use modules for home mode. Ollama handles the resulting question separately.
+
+Click Voice, speak, then click Send. Escape cancels. In Diagrams hold Space until done. Allow microphone permission in Chrome. Recording stops automatically after 24 seconds and submits the transcript. The first transcription loads the model into memory. Audio goes to the loopback server only and is not written to disk. Check Linux Settings → Sound → Input if the level meter stays flat. Reload any open FRIDAY tabs after restarting.

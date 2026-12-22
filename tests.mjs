@@ -17,3 +17,10 @@ for(const name of ['core','snap-audio']){
  const path='.local/v8-engine/hands/test/'+name+'.test.mjs'
  test('V8 '+name,{skip:!existsSync(path)},async()=>{await promisify(execFile)(process.execPath,[path],{timeout:120000})})
 }
+import {transcribe} from './speech.mjs'
+test('silent or malformed recordings never trigger transcription',async()=>{
+ for(const [size,expected] of [[20,400],[32000,422],[1700000,413]]){
+ const result=await transcribe([Buffer.alloc(size)],code=>code)
+ assert.equal(result,expected)
+ }
+})
