@@ -9,16 +9,27 @@ export async function speak(text){
  quiet()
  controller=new AbortController()
  const r=await fetch('/speak',{method:'POST',body:text.slice(0,880),signal:controller.signal})
- if(!r.ok)throw Error('Run bash install.sh to enable local speech')
+ if(!r.ok)throw Error(await r.text())
  const url=URL.createObjectURL(await r.blob())
  const a=audio=new Audio(url)
  try{
- const done=new Promise(resolve=>{a.onended=a.onerror=resolve})
- await a.play();await done
+ const done=new Promise((resolve,reject)=>{
+ a.onended=resolve
+ a.onerror=()=>reject(Error('Audio could not play. Try Test voice.'))
+ a.play().catch(()=>reject(Error('Playback blocked. Click Test voice to allow audio.')))
+ })
+ await done
  }finally{if(audio===a)audio=null;URL.revokeObjectURL(url)}
 }
 export function assistant(host,status,ask,engine=false){
  const button=(name,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;host.append(b);return b}
+ let request
+ if(!engine)button('Test voice',async()=>{
+ if(busy||mode!=='off')return status('Stop listening before testing audio.')
+ status('Testing local speaker…')
+ try{await speak('Hello! How can I help?');status('Test finished. If silent, check Chrome tab mute and Linux sound output.')}
+ catch(e){status(e.message)}
+ })
  let mode='off',busy=false,timer,epoch=0
  const lang=button('',()=>{localStorage.fridayLanguage=localStorage.fridayLanguage==='hi'?'en':'hi';language()})
  function language(){lang.textContent=localStorage.fridayLanguage==='hi'?'SARA · Hinglish':'English'}
@@ -27,6 +38,7 @@ export function assistant(host,status,ask,engine=false){
  const talk=button(engine?'Voice loop':'Hey Friday',()=>begin(engine?'chat':'wake'))
  function begin(next){
  if(mode!=='off')return end()
+ if(busy)return
  mode=next
  if(direct)direct.hidden=true
  talk.textContent='■ Stop listening'
@@ -42,7 +54,7 @@ export function assistant(host,status,ask,engine=false){
  })
  function cycle(){if(mode!=='off'&&!busy&&!document.hidden)mic.start()}
  function end(msg='Listening off'){
- mode='off';epoch++;clearTimeout(timer);quiet();mic.cancel();talk.textContent=engine?'Voice loop':'Hey Friday';if(direct)direct.hidden=false;status(msg)
+ mode='off';epoch++;request?.abort();clearTimeout(timer);quiet();mic.cancel();talk.textContent=engine?'Voice loop':'Hey Friday';if(direct)direct.hidden=false;status(msg)
  }
  addEventListener('keydown',e=>{if(e.key==='Escape')end()})
  document.addEventListener('visibilitychange',()=>{if(document.hidden)end()})
@@ -62,13 +74,19 @@ export function assistant(host,status,ask,engine=false){
  return
  }
  if(engine){status('Try “show engine”, “start”, “rev”, “stop”, or “disassemble”.');return}
- const reply=wake&&!body?'I’m listening.':await ask(wake?body:text)
- if(reply&&turn===epoch){
+ request=new AbortController()
+ const sayChunk=async chunk=>{
+ if(turn!==epoch)return
  status('Speaking locally · Esc to stop')
- await speak(reply)
- status('Ready')
+ await speak(chunk)
  }
- }catch(err){if(turn===epoch)status(err.message)}
+ if(wake&&!body)await sayChunk('I’m listening.')
+ else{
+ status('Answering locally… · Esc to cancel')
+ await ask(wake?body:text,{sayChunk,signal:request.signal})
+ }
+ if(turn===epoch)status('Ready')
+ }catch(err){if(turn===epoch)end(err.message)}
  finally{busy=false;manual.disabled=false;cycle()}
  }
 }

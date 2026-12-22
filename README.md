@@ -47,3 +47,9 @@ For normal use run `npm start`. Keep Ollama running with a downloaded local gemm
 - Choose **SARA · Hinglish** for Hindi-heavy speech. SARA romanizes Hindi script after multilingual recognition. Select English for English commands. The English Piper voice may mispronounce Hindi. Diagrams supports the same language preference with hold-Space input.
 - Say “show engine” or “start engine” at home. Navigation stops the microphone. On the V8 page click **Voice loop** or **Voice**, then say “start”, “rev”, “stop”, “disassemble”, “assemble”, “change look” or “go home”. Allow time to load WebGL and assemble before ignition.
 - Click **3D lab** or say “open CPU”, “open NPU” or “open electronics”. Drag, zoom, inspect individual parts and explode the layers. These are conceptual illustrations, not physical chip layouts.
+
+## Faster local replies
+
+Stop the running server, pull the update and run `npm start`. Existing installations with the voice pack need no new downloads. Use **Test voice** to check Piper and your speakers independently of Ollama. Then use **Talk**. Voice answers are short and stream sentence by sentence. Typed questions still generate Quick flow steps. FRIDAY answers from local models without web searches.
+
+The server preloads the selected model and keeps it warm for ten minutes. Set FRIDAY_PRELOAD=0 to avoid loading it until the first question. On CPU-only laptops, an optional smaller model can reduce generation time at the cost of answer quality. Run `ollama pull gemma3:1b` once, then `HALO_MODEL=gemma3:1b npm start`. Use `ollama ps` to check the active model. The original default is gemma3:4b.

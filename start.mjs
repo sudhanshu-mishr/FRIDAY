@@ -1,3 +1,4 @@
+import {warmVoice,synthesize,streamReply} from './realtime.mjs'
 import {transcribe} from './speech.mjs'
 import http from 'node:http'
 import {readFile} from 'node:fs/promises'
@@ -31,11 +32,11 @@ async function generate(prompt,isDiagram){
  const model=process.env.HALO_MODEL||'gemma3:4b'
  const system=isDiagram?'Return JSON {"title":"topic","steps":["step one","step two"]}. Give 4 to 7 ordered stages explaining the requested focus within its parent topic. Each stage must be a distinct short label of 1 to 3 words.':'Reply with JSON {"answer":"clear direct answer up to 100 words","steps":["short label","short label"]}. Include 3 to 5 ordered steps for a useful visual explanation.'
  if(/cloud/i.test(model))throw Error('Local models only')
- const r=await fetch(api+'generate',{method:'POST',signal:AbortSignal.timeout(180000),headers:{'Content-Type':'application/json'},body:JSON.stringify({model,prompt,stream:false,format:'json',system})})
+ const r=await fetch(api+'generate',{method:'POST',signal:AbortSignal.timeout(180000),headers:{'Content-Type':'application/json'},body:JSON.stringify({model,prompt,stream:false,keep_alive:'10m',options:{num_ctx:2048,num_predict:320},format:'json',system})})
  if(!r.ok)throw Error()
  return {...JSON.parse((await r.json()).response),model}
 }
-let speaking=false
+
 http.createServer(async(req,res)=>{
  const send=(code,data,type='text/plain')=>res.writeHead(code,{'Content-Type':type,'X-Frame-Options':'DENY','Cache-Control':'no-cache'}).end(data)
  const json=(code,data)=>send(code,JSON.stringify(data),'application/json')
@@ -46,27 +47,21 @@ http.createServer(async(req,res)=>{
  let msg=''
  req.setEncoding('utf8')
  for await(const s of req){msg+=s;if(msg.length>900)return send(413,'Too long')}
- if(speaking)return send(429,'Busy')
- speaking=true
- const proc=execFile('.local/piper/bin/python',['talk.py'],{timeout:60000,maxBuffer:10000000,encoding:'buffer'},(err,audio)=>{
- speaking=false
- if(err)return send(503,'Run bash install.sh for Piper')
- send(200,audio,'audio/wav')
- })
- proc.stdin.on('error',()=>{})
- proc.stdin.end(msg)
- return
+ const audio=await synthesize(msg)
+ if(!audio)return send(503,'Local speech failed. Check the server terminal or run bash install.sh.')
+ return send(200,audio,'audio/wav')
  }
  if(p==='/api/voice'&&req.method==='POST'){
  if(req.headers.origin!==url)return send(403,'Bad origin')
  try{return await transcribe(req,json)}catch{return json(400,{error:'Recording interrupted'})}
  }
- if((p==='/ask'||isDiagram)&&req.method==='POST'){
+ if((p==='/ask'||p==='/conversation'||isDiagram)&&req.method==='POST'){
  if(req.headers.origin!==url)return send(403,'Bad origin')
  try{
  let prompt=''
  req.setEncoding('utf8')
  for await(const s of req){prompt+=s;if(prompt.length>8000)return json(413,{error:'Question too long'})}
+ if(p==='/conversation')return streamReply(prompt,res,api,process.env.HALO_MODEL||'gemma3:4b')
  const t=Date.now()
  if(isDiagram){
  const {topic,path=[]}=JSON.parse(prompt)
@@ -97,6 +92,11 @@ http.createServer(async(req,res)=>{
  send(200,data,types[file.split('.').pop()]||'application/octet-stream')
  }catch{send(404,'Missing module. Run npm ci and npm run setup in FRIDAY.')}
 }).listen(4818,'127.0.0.1',()=>{
+ warmVoice()
+ if(process.env.FRIDAY_PRELOAD!=='0'){
+ const model=process.env.HALO_MODEL||'gemma3:4b'
+ if(!/cloud/i.test(model))fetch(api+'generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,prompt:'',stream:false,keep_alive:'10m',options:{num_ctx:2048}}),signal:AbortSignal.timeout(60000)}).then(r=>r.text()).catch(()=>console.warn('Ollama preload unavailable. Check ollama list.'))
+ }
  console.log('FRIDAY • '+url)
  if(!process.env.NO_OPEN)execFile(process.platform==='win32'?'explorer.exe':process.platform==='darwin'?'open':'xdg-open',[url],()=>{})
 })

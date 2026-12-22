@@ -46,3 +46,33 @@ test('voice commands do not toggle an already running or stopped engine',async()
  await engineAction('start',e)
  assert.equal(n,2)
 })
+
+import {streamReply} from './realtime.mjs'
+import {EventEmitter} from 'node:events'
+async function replyWith(t,upstream){
+ const packets=[]
+ const res=Object.assign(new EventEmitter(),{
+  writeHead(){},write(line){packets.push(JSON.parse(line))},end(){}
+ })
+ t.mock.method(globalThis,'fetch',upstream)
+ await streamReply('question',res,'http://127.0.0.1:11434/api/','gemma3:4b')
+ return packets
+}
+test('spoken turns stream short answers without diagram generation',async t=>{
+ const packets=await replyWith(t,async(url,opts)=>{
+  const body=JSON.parse(opts.body)
+  assert.equal(body.stream,true)
+  assert.equal(body.format,undefined)
+  assert.ok(body.options.num_predict<=80)
+  return new Response('{"response":"Hi."}\n{"done":true}\n')
+ })
+ assert.deepEqual(packets,[{text:'Hi.'},{done:true}])
+})
+test('a missing local model names the exact pull command',async t=>{
+ const [packet]=await replyWith(t,async()=>new Response('',{status:404}))
+ assert.match(packet.error,/ollama pull gemma3:4b/)
+})
+test('connection failures reach the voice UI',async t=>{
+ const [packet]=await replyWith(t,async()=>{throw new TypeError('unreachable')})
+ assert.match(packet.error,/Cannot reach Ollama/)
+})

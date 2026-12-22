@@ -61,20 +61,63 @@ $('form').onsubmit=async e=>{
  input.value=''
  await ask(q)
 }
-async function ask(q){
+async function conversation(prompt,voice,node){
+ const response=await fetch('/conversation',{method:'POST',body:prompt,signal:voice.signal})
+ if(!response.ok)throw Error(await response.text())
+ let answer='',buffer='',pending='',done=false,failed
+ let playback=Promise.resolve()
+ const queue=chunk=>{
+ playback=playback.then(()=>{if(!failed&&!voice.signal.aborted)return voice.sayChunk(chunk)}).catch(e=>{failed=e})
+ }
+ for await(const part of response.body.pipeThrough(new TextDecoderStream())){
+ buffer+=part
+ const rows=buffer.split('\n')
+ buffer=rows.pop()
+ for(const row of rows){
+ if(!row.trim())continue
+ const event=JSON.parse(row)
+ if(event.error)throw Error(event.error)
+ if(event.done)done=true
+ if(!event.text)continue
+ answer+=event.text
+ pending+=event.text
+ node.textContent=answer
+ const boundary=pending.search(/[.!?](?:\s|$)/)
+ if(boundary>=0){
+ queue(pending.slice(0,boundary+1).trim())
+ pending=pending.slice(boundary+1)
+ }
+ }
+ }
+ if(!done)throw Error('Voice response interrupted.')
+ if(pending.trim())queue(pending.trim())
+ await playback
+ return {answer,model:'Local voice',failed}
+}
+async function ask(q,voice){
  let answer
  const s=panel('LOCAL   /   AI',q,'Thinking…')
  try{
- const r=await fetch('/ask',{method:'POST',body:[...history,'User: '+q].join('\n')})
+ const prompt=[...history,'User: '+q].join('\n')
+ let d
+ if(voice)d=await conversation(prompt,voice,s.lastChild)
+ else{
+ const r=await fetch('/ask',{method:'POST',body:prompt})
  if(!r.ok)throw Error(await r.text())
- const d=await r.json()
+ d=await r.json()
+ }
  answer=d.answer
  history.push('User: '+q.slice(0,450),'Friday: '+answer.slice(0,550));if(history.length>8)history.splice(0,2)
  s.lastChild.textContent=d.answer+'\n\n'+d.model
  if(Array.isArray(d.steps)&&d.steps.length)s.action('Quick flow ↗',()=>diagram(q,d.steps))
  s.action('Explore interactive diagram ↗',()=>{sessionStorage.setItem('topic',q.slice(0,300));location.href='/diagrams'})
  s.action('Read aloud',()=>speak(d.answer).catch(e=>say(e.message)))
- }catch(err){s.lastChild.textContent=err.message;s.action('Restore question',()=>input.value=q)}
+ if(d.failed)throw d.failed
+ }catch(err){
+ if(!answer)s.lastChild.textContent=err.name==='AbortError'?'Cancelled':err.message
+ s.action('Restore question',()=>input.value=q)
+ if(voice)throw err
+ }
  move(s.parentNode,s.parentNode.offsetLeft,s.parentNode.offsetTop)
  return answer
 }
@@ -182,9 +225,11 @@ function gestures(list,t){
  }else if(d>W*.32)window.apart=t
  }
 }
+let lastFrame=0
 function track(t){
  if(!cam.srcObject)return
- if(cam.readyState>=2&&cam.currentTime!==frame){
+ if(cam.readyState>=2&&cam.currentTime!==frame&&t-lastFrame>=48){
+ lastFrame=t
  frame=cam.currentTime
  try{gestures(tracker.detectForVideo(cam,t).landmarks,t)}
  catch(err){stop();say('Tracking stopped: '+err.message);return}

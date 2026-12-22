@@ -73,7 +73,7 @@ export function microphone(status,submit,button,options={}){
  const level=Math.min(10,Math.round(Math.sqrt(samples.reduce((a,x)=>a+x*x,0)/samples.length)*105))
  if(options.auto?.()){
  if(level>=2){s.last=t;s.hits=(s.hits||0)+1}
- if(s.hits>=2&&t-s.last>1000)return stop()
+ if(s.hits>=1&&t-s.last>720)return stop()
  if(!s.last&&t-since>7000)return stop(true)
  }
  status('Listening '+Math.floor((t-since)/1000)+'s · '+'▰'.repeat(level)+'▱'.repeat(10-level)+(button?' · Send to finish':' · Release Space'))
