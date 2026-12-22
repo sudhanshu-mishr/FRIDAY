@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {buildDiagram} from './diagram.mjs'
 import {existsSync} from 'node:fs'
-import {execFileSync} from 'node:child_process'
+import {promisify} from 'node:util'
+import {execFile} from 'node:child_process'
 test('turn a four-stroke cycle into connected panes',()=>{
  const graph=buildDiagram('V8',['Intake','Compression','Power','Exhaust'])
  assert.equal(graph.boxes.length,4)
@@ -14,5 +15,5 @@ test('ignore malformed steps and constrain labels',()=>{
 })
 for(const name of ['core','snap-audio']){
  const path='.local/v8-engine/hands/test/'+name+'.test.mjs'
- test('V8 '+name,{skip:!existsSync(path)},()=>execFileSync(process.execPath,[path]))
+ test('V8 '+name,{skip:!existsSync(path)},async()=>{await promisify(execFile)(process.execPath,[path],{timeout:120000})})
 }
